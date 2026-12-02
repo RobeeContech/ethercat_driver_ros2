@@ -58,17 +58,18 @@ sm:  # Sync Manager
 
 void GenericEcSlaveTest::SetUp()
 {
+  EthercatTest::SetUp();
   plugin_ = std::make_unique<FriendGenericEcSlave>();
 }
 
 void GenericEcSlaveTest::TearDown()
 {
   plugin_.reset(nullptr);
+  EthercatTest::TearDown();
 }
 
 TEST_F(GenericEcSlaveTest, SlaveSetupNoSlaveConfig)
 {
-  SetUp();
   std::vector<double> state_interface = {0};
   std::vector<double> command_interface = {0};
   std::unordered_map<std::string, std::string> slave_paramters;
@@ -85,7 +86,6 @@ TEST_F(GenericEcSlaveTest, SlaveSetupNoSlaveConfig)
 
 TEST_F(GenericEcSlaveTest, SlaveSetupMissingFileSlaveConfig)
 {
-  SetUp();
   std::vector<double> state_interface = {0};
   std::vector<double> command_interface = {0};
   std::unordered_map<std::string, std::string> slave_paramters;
@@ -103,7 +103,6 @@ TEST_F(GenericEcSlaveTest, SlaveSetupMissingFileSlaveConfig)
 
 TEST_F(GenericEcSlaveTest, SlaveSetupSlaveFromConfig)
 {
-  SetUp();
   ASSERT_EQ(
     plugin_->setup_from_config(YAML::Load(test_slave_config)),
     true
@@ -119,19 +118,18 @@ TEST_F(GenericEcSlaveTest, SlaveSetupSlaveFromConfig)
   ASSERT_EQ(plugin_->tpdos_[0].index, 0x1a07);
   ASSERT_EQ(plugin_->tpdos_[1].index, 0x1a45);
 
-  ASSERT_EQ(plugin_->pdo_channels_info_[1].interface_name, "velocity");
-  ASSERT_EQ(plugin_->pdo_channels_info_[2].factor, 2);
-  ASSERT_EQ(plugin_->pdo_channels_info_[2].offset, 10);
-  ASSERT_EQ(plugin_->pdo_channels_info_[3].default_value, 1000);
-  ASSERT_TRUE(std::isnan(plugin_->pdo_channels_info_[0].default_value));
-  ASSERT_EQ(plugin_->pdo_channels_info_[4].interface_name, "null");
-  ASSERT_EQ(plugin_->pdo_channels_info_[12].interface_name, "analog_input2");
-  ASSERT_EQ(plugin_->pdo_channels_info_[4].data_type, "uint16");
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x60ff)].interface_name, "velocity");
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6071)].factor, 2);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6071)].offset, 10);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6072)].default_value, 1000);
+  ASSERT_TRUE(std::isnan(plugin_->pdo_channels_info_[plugin_->channel(0x607a)].default_value));
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6040)].interface_name, "null");
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x2205, 2)].interface_name, "analog_input2");
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6040)].data_type, "uint16");
 }
 
 TEST_F(GenericEcSlaveTest, SlaveSetupPdoChannels)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   std::vector<ec_pdo_entry_info_t> channels(
     plugin_->channels(),
@@ -139,14 +137,14 @@ TEST_F(GenericEcSlaveTest, SlaveSetupPdoChannels)
   );
 
   ASSERT_EQ(channels.size(), 13);
-  ASSERT_EQ(channels[0].index, 0x607a);
-  ASSERT_EQ(channels[11].index, 0x2205);
-  ASSERT_EQ(channels[11].subindex, 0x01);
+  ASSERT_EQ(channels[0].index, 0x6064);
+  ASSERT_EQ(channels[5].index, 0x2205);
+  ASSERT_EQ(channels[5].subindex, 0x01);
+  ASSERT_EQ(channels[7].index, 0x607a);
 }
 
 TEST_F(GenericEcSlaveTest, SlaveSetupSyncs)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   plugin_->setup_syncs();
   std::vector<ec_sync_info_t> syncs(
@@ -169,7 +167,6 @@ TEST_F(GenericEcSlaveTest, SlaveSetupSyncs)
 
 TEST_F(GenericEcSlaveTest, SlaveSetupDomains)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   std::map<unsigned int, std::vector<unsigned int>> domains;
   plugin_->domains(domains);
@@ -181,7 +178,6 @@ TEST_F(GenericEcSlaveTest, SlaveSetupDomains)
 
 TEST_F(GenericEcSlaveTest, EcReadTPDOToStateInterface)
 {
-  SetUp();
   std::unordered_map<std::string, std::string> slave_paramters;
   std::vector<double> state_interface = {0, 0};
   plugin_->state_interface_ptr_ = &state_interface;
@@ -189,16 +185,15 @@ TEST_F(GenericEcSlaveTest, EcReadTPDOToStateInterface)
   plugin_->paramters_ = slave_paramters;
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   plugin_->setup_interface_mapping();
-  ASSERT_EQ(plugin_->pdo_channels_info_[8].interface_index, 1);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6077)].interface_index, 1);
   uint8_t domain_address[2];
   EC_WRITE_S16(domain_address, 42);
-  plugin_->processData(8, domain_address);
+  plugin_->processData(plugin_->channel(0x6077), domain_address);
   ASSERT_EQ(plugin_->state_interface_ptr_->at(1), 5 * 42 + 15);
 }
 
 TEST_F(GenericEcSlaveTest, EcWriteRPDOFromCommandInterface)
 {
-  SetUp();
   std::unordered_map<std::string, std::string> slave_paramters;
   std::vector<double> command_interface = {0, 42};
   plugin_->command_interface_ptr_ = &command_interface;
@@ -206,27 +201,25 @@ TEST_F(GenericEcSlaveTest, EcWriteRPDOFromCommandInterface)
   plugin_->paramters_ = slave_paramters;
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   plugin_->setup_interface_mapping();
-  ASSERT_EQ(plugin_->pdo_channels_info_[2].interface_index, 1);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6071)].interface_index, 1);
   uint8_t domain_address[2];
-  plugin_->processData(2, domain_address);
-  ASSERT_EQ(plugin_->pdo_channels_info_[2].last_value, 2 * 42 + 10);
+  plugin_->processData(plugin_->channel(0x6071), domain_address);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6071)].last_value, 2 * 42 + 10);
   ASSERT_EQ(EC_READ_S16(domain_address), 2 * 42 + 10);
 }
 
 TEST_F(GenericEcSlaveTest, EcWriteRPDODefaultValue)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   plugin_->setup_interface_mapping();
   uint8_t domain_address[2];
-  plugin_->processData(2, domain_address);
-  ASSERT_EQ(plugin_->pdo_channels_info_[2].last_value, -5);
+  plugin_->processData(plugin_->channel(0x6071), domain_address);
+  ASSERT_EQ(plugin_->pdo_channels_info_[plugin_->channel(0x6071)].last_value, -5);
   ASSERT_EQ(EC_READ_S16(domain_address), -5);
 }
 
 TEST_F(GenericEcSlaveTest, SlaveSetupSDOConfig)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   ASSERT_EQ(plugin_->sdo_config[0].index, 0x60C2);
   ASSERT_EQ(plugin_->sdo_config[0].sub_index, 1);
@@ -240,7 +233,6 @@ TEST_F(GenericEcSlaveTest, SlaveSetupSDOConfig)
 
 TEST_F(GenericEcSlaveTest, SlaveSetupSyncManagerConfig)
 {
-  SetUp();
   plugin_->setup_from_config(YAML::Load(test_slave_config));
   ASSERT_EQ(plugin_->sm_configs_.size(), 4);
   ASSERT_EQ(plugin_->sm_configs_[0].index, 0);
