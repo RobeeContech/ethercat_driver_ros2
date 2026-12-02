@@ -21,6 +21,8 @@
 #include <unordered_map>
 
 #include "gmock/gmock.h"
+#include "../../../test/test_output.hpp"
+#include <stdexcept>
 
 #include "ethercat_generic_plugins/generic_ec_cia402_drive.hpp"
 
@@ -28,18 +30,28 @@
 class FriendEcCiA402Drive : public ethercat_generic_plugins::EcCiA402Drive
 {
   FRIEND_TEST(EcCiA402DriveTest, SlaveSetupDriveFromConfig);
-  FRIEND_TEST(EcCiA402DriveTest, SlaveSetupPdoChannels);
-  FRIEND_TEST(EcCiA402DriveTest, SlaveSetupSyncs);
-  FRIEND_TEST(EcCiA402DriveTest, SlaveSetupDomains);
   FRIEND_TEST(EcCiA402DriveTest, EcReadTPDOToStateInterface);
   FRIEND_TEST(EcCiA402DriveTest, EcWriteRPDOFromCommandInterface);
   FRIEND_TEST(EcCiA402DriveTest, EcWriteRPDODefaultValue);
   // FRIEND_TEST(EcCiA402DriveTest, FaultReset);
   FRIEND_TEST(EcCiA402DriveTest, SwitchModeOfOperation);
   FRIEND_TEST(EcCiA402DriveTest, EcWriteDefaultTargetPosition);
+public:
+  // Address the wire object independently of its position in the process-data list.
+  size_t channel(uint16_t index,
+                 uint8_t subindex = 0) const
+  {
+    for (size_t i = 0; i < all_channels_.size(); ++i) {
+      if (all_channels_[i].index == index && all_channels_[i].subindex == subindex) {
+        return i;
+      }
+    }
+    throw std::out_of_range("Test PDO object is missing");
+  }
+
 };
 
-class EcCiA402DriveTest : public ::testing::Test
+class EcCiA402DriveTest : public EthercatTest
 {
 public:
   void SetUp();

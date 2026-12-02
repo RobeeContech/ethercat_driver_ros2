@@ -43,11 +43,10 @@ install(
 )
 
 if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
+
   find_package(pluginlib REQUIRED)
   find_package(ethercat_interface REQUIRED)
   find_package(ethercat_generic_slave REQUIRED)
-  ament_lint_auto_find_test_dependencies()
 
   # Test Load EtherCAT modules
   ament_add_gmock(
@@ -85,5 +84,10 @@ ament_export_libraries(
 ament_export_targets(
   export_${PROJECT_NAME}
 )
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_cppcheck REQUIRED)
+  ament_cppcheck()
+endif()
 
 ament_package()

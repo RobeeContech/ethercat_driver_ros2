@@ -52,9 +52,8 @@ install(
 
 if(BUILD_TESTING)
   # find_package(ament_cmake_gtest REQUIRED)
-  find_package(ament_lint_auto REQUIRED)
+
   find_package(yaml_cpp_vendor REQUIRED)
-  ament_lint_auto_find_test_dependencies()
 
   # Test PdoChannelManager
   ament_add_gmock(
@@ -78,4 +77,9 @@ ament_export_libraries(
 ament_export_dependencies(
   rclcpp
 )
+if(BUILD_TESTING)
+  find_package(ament_cmake_cppcheck REQUIRED)
+  ament_cppcheck()
+endif()
+
 ament_package()
