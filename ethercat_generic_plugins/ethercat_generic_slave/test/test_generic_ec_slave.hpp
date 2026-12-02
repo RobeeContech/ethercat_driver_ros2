@@ -21,6 +21,8 @@
 #include <unordered_map>
 
 #include "gmock/gmock.h"
+#include "../../../test/test_output.hpp"
+#include <stdexcept>
 
 #include "ethercat_generic_plugins/generic_ec_slave.hpp"
 
@@ -36,9 +38,22 @@ class FriendGenericEcSlave : public ethercat_generic_plugins::GenericEcSlave
   FRIEND_TEST(GenericEcSlaveTest, EcWriteRPDODefaultValue);
   FRIEND_TEST(GenericEcSlaveTest, SlaveSetupSDOConfig);
   FRIEND_TEST(GenericEcSlaveTest, SlaveSetupSyncManagerConfig);
+public:
+  // Address the wire object independently of its position in the process-data list.
+  size_t channel(uint16_t index,
+                 uint8_t subindex = 0) const
+  {
+    for (size_t i = 0; i < all_channels_.size(); ++i) {
+      if (all_channels_[i].index == index && all_channels_[i].subindex == subindex) {
+        return i;
+      }
+    }
+    throw std::out_of_range("Test PDO object is missing");
+  }
+
 };
 
-class GenericEcSlaveTest : public ::testing::Test
+class GenericEcSlaveTest : public EthercatTest
 {
 public:
   void SetUp();
